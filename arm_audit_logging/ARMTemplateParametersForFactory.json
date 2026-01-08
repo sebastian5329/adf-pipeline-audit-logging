@@ -1,0 +1,33 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "value": "cloud-dev-adfws"
+        },
+        "ls_source_password": {
+            "value": ""
+        },
+        "ls_sink_password": {
+            "value": ""
+        },
+        "ls_source_properties_typeProperties_server": {
+            "value": "cloudsourcesql01.database.windows.net"
+        },
+        "ls_source_properties_typeProperties_database": {
+            "value": "cloudsourcedb"
+        },
+        "ls_source_properties_typeProperties_userName": {
+            "value": "sebastian"
+        },
+        "ls_sink_properties_typeProperties_server": {
+            "value": "cloudsinksql02.database.windows.net"
+        },
+        "ls_sink_properties_typeProperties_database": {
+            "value": "cloudsinkdb"
+        },
+        "ls_sink_properties_typeProperties_userName": {
+            "value": "sebastian"
+        }
+    }
+}

@@ -1,0 +1,493 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "type": "string",
+            "metadata": "Data Factory name",
+            "defaultValue": "cloud-dev-adfws"
+        },
+        "ls_source_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'ls_source'"
+        },
+        "ls_sink_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'ls_sink'"
+        },
+        "ls_source_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "cloudsourcesql01.database.windows.net"
+        },
+        "ls_source_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "cloudsourcedb"
+        },
+        "ls_source_properties_typeProperties_userName": {
+            "type": "string",
+            "defaultValue": "sebastian"
+        },
+        "ls_sink_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "cloudsinksql02.database.windows.net"
+        },
+        "ls_sink_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "cloudsinkdb"
+        },
+        "ls_sink_properties_typeProperties_userName": {
+            "type": "string",
+            "defaultValue": "sebastian"
+        }
+    },
+    "variables": {
+        "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+    },
+    "resources": [
+        {
+            "name": "[concat(parameters('factoryName'), '/ls_source')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "AzureSqlDatabase",
+                "typeProperties": {
+                    "server": "[parameters('ls_source_properties_typeProperties_server')]",
+                    "database": "[parameters('ls_source_properties_typeProperties_database')]",
+                    "encrypt": "mandatory",
+                    "trustServerCertificate": true,
+                    "authenticationType": "SQL",
+                    "userName": "[parameters('ls_source_properties_typeProperties_userName')]",
+                    "password": {
+                        "type": "SecureString",
+                        "value": "[parameters('ls_source_password')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ls_sink')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "AzureSqlDatabase",
+                "typeProperties": {
+                    "server": "[parameters('ls_sink_properties_typeProperties_server')]",
+                    "database": "[parameters('ls_sink_properties_typeProperties_database')]",
+                    "encrypt": "mandatory",
+                    "trustServerCertificate": true,
+                    "authenticationType": "SQL",
+                    "userName": "[parameters('ls_sink_properties_typeProperties_userName')]",
+                    "password": {
+                        "type": "SecureString",
+                        "value": "[parameters('ls_sink_password')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_sql_source')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "ls_source",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "ds_param_source_schema": {
+                        "type": "string"
+                    },
+                    "ds_param_source_table": {
+                        "type": "string"
+                    }
+                },
+                "annotations": [],
+                "type": "AzureSqlTable",
+                "schema": [],
+                "typeProperties": {
+                    "schema": {
+                        "value": "@dataset().ds_param_source_schema",
+                        "type": "Expression"
+                    },
+                    "table": {
+                        "value": "@dataset().ds_param_source_table",
+                        "type": "Expression"
+                    }
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/ls_source')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_sql_sink')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "ls_sink",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "ds_param_sink_schema": {
+                        "type": "string"
+                    },
+                    "ds_param_sink_table": {
+                        "type": "string"
+                    }
+                },
+                "annotations": [],
+                "type": "AzureSqlTable",
+                "schema": [],
+                "typeProperties": {
+                    "schema": {
+                        "value": "@dataset().ds_param_sink_schema",
+                        "type": "Expression"
+                    },
+                    "table": {
+                        "value": "@dataset().ds_param_sink_table",
+                        "type": "Expression"
+                    }
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/ls_sink')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/pipeline1')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "Copy data1",
+                        "type": "Copy",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "AzureSqlSource",
+                                "queryTimeout": "02:00:00",
+                                "partitionOption": "None"
+                            },
+                            "sink": {
+                                "type": "AzureSqlSink",
+                                "writeBehavior": "insert",
+                                "sqlWriterUseTableLock": false,
+                                "tableOption": "autoCreate",
+                                "disableMetricsCollection": false
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "typeConversion": true,
+                                "typeConversionSettings": {
+                                    "allowDataTruncation": true,
+                                    "treatBooleanAsNumber": false
+                                }
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "ds_sql_source",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "ds_param_source_schema": {
+                                        "value": "@pipeline().parameters.pl_param_src_schema",
+                                        "type": "Expression"
+                                    },
+                                    "ds_param_source_table": {
+                                        "value": "@pipeline().parameters.pl_param_src_table",
+                                        "type": "Expression"
+                                    }
+                                }
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "ds_sql_sink",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "ds_param_sink_schema": {
+                                        "value": "@pipeline().parameters.pl_param_sink_schema",
+                                        "type": "Expression"
+                                    },
+                                    "ds_param_sink_table": {
+                                        "value": "@pipeline().parameters.pl_param_sink_table",
+                                        "type": "Expression"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Success_log",
+                        "type": "SqlServerStoredProcedure",
+                        "dependsOn": [
+                            {
+                                "activity": "Copy data1",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "storedProcedureName": "[[dbo].[pipeline_log_usp]",
+                            "storedProcedureParameters": {
+                                "adf_name": {
+                                    "value": {
+                                        "value": "@pipeline().DataFactory",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "copy_duration": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').output.copyDuration",
+                                        "type": "Expression"
+                                    },
+                                    "type": "Int32"
+                                },
+                                "error_message": {
+                                    "value": null,
+                                    "type": "String"
+                                },
+                                "execution_end_time": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').executionendtime",
+                                        "type": "Expression"
+                                    },
+                                    "type": "DateTime"
+                                },
+                                "execution_start_time": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').executionstarttime",
+                                        "type": "Expression"
+                                    },
+                                    "type": "DateTime"
+                                },
+                                "load_date": {
+                                    "value": {
+                                        "value": "@convertFromUtc(utcNow(),'india standard time')",
+                                        "type": "Expression"
+                                    },
+                                    "type": "DateTime"
+                                },
+                                "pl_name": {
+                                    "value": {
+                                        "value": "@pipeline().Pipeline",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "pl_runid": {
+                                    "value": {
+                                        "value": "@pipeline().RunId",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "rows_read": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').output.rowsRead",
+                                        "type": "Expression"
+                                    },
+                                    "type": "Int32"
+                                },
+                                "rows_written": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').output.rowsCopied",
+                                        "type": "Expression"
+                                    },
+                                    "type": "Int32"
+                                },
+                                "source_schema": {
+                                    "value": {
+                                        "value": "@pipeline().parameters.pl_param_src_schema",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "source_table": {
+                                    "value": {
+                                        "value": "@pipeline().parameters.pl_param_src_table",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "status": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').status",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                }
+                            }
+                        },
+                        "linkedServiceName": {
+                            "referenceName": "ls_source",
+                            "type": "LinkedServiceReference"
+                        }
+                    },
+                    {
+                        "name": "Failure_log",
+                        "type": "SqlServerStoredProcedure",
+                        "dependsOn": [
+                            {
+                                "activity": "Copy data1",
+                                "dependencyConditions": [
+                                    "Failed"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "storedProcedureName": "[[dbo].[pipeline_log_usp]",
+                            "storedProcedureParameters": {
+                                "adf_name": {
+                                    "value": {
+                                        "value": "@pipeline().DataFactory",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "copy_duration": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').output.copyDuration",
+                                        "type": "Expression"
+                                    },
+                                    "type": "Int32"
+                                },
+                                "error_message": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').output.errors[0].Message",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "execution_end_time": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').executionendtime",
+                                        "type": "Expression"
+                                    },
+                                    "type": "DateTime"
+                                },
+                                "execution_start_time": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').executionstarttime",
+                                        "type": "Expression"
+                                    },
+                                    "type": "DateTime"
+                                },
+                                "load_date": {
+                                    "value": {
+                                        "value": "@convertFromUtc(utcNow(),'india standard time')",
+                                        "type": "Expression"
+                                    },
+                                    "type": "DateTime"
+                                },
+                                "pl_name": {
+                                    "value": {
+                                        "value": "@pipeline().Pipeline",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "pl_runid": {
+                                    "value": {
+                                        "value": "@pipeline().RunId",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "rows_read": {
+                                    "value": null,
+                                    "type": "Int32"
+                                },
+                                "rows_written": {
+                                    "value": null,
+                                    "type": "Int32"
+                                },
+                                "source_schema": {
+                                    "value": {
+                                        "value": "@pipeline().parameters.pl_param_src_schema",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "source_table": {
+                                    "value": {
+                                        "value": "@pipeline().parameters.pl_param_src_table",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                },
+                                "status": {
+                                    "value": {
+                                        "value": "@activity('Copy data1').status",
+                                        "type": "Expression"
+                                    },
+                                    "type": "String"
+                                }
+                            }
+                        },
+                        "linkedServiceName": {
+                            "referenceName": "ls_source",
+                            "type": "LinkedServiceReference"
+                        }
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "parameters": {
+                    "pl_param_src_schema": {
+                        "type": "string"
+                    },
+                    "pl_param_src_table": {
+                        "type": "string"
+                    },
+                    "pl_param_sink_schema": {
+                        "type": "string"
+                    },
+                    "pl_param_sink_table": {
+                        "type": "string"
+                    }
+                },
+                "annotations": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/ds_sql_source')]",
+                "[concat(variables('factoryId'), '/datasets/ds_sql_sink')]",
+                "[concat(variables('factoryId'), '/linkedServices/ls_source')]"
+            ]
+        }
+    ]
+}

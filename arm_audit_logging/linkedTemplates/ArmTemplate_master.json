@@ -1,0 +1,98 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "type": "string",
+            "metadata": "Data Factory name",
+            "defaultValue": "cloud-dev-adfws"
+        },
+        "ls_source_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'ls_source'"
+        },
+        "ls_sink_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'ls_sink'"
+        },
+        "ls_source_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "cloudsourcesql01.database.windows.net"
+        },
+        "ls_source_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "cloudsourcedb"
+        },
+        "ls_source_properties_typeProperties_userName": {
+            "type": "string",
+            "defaultValue": "sebastian"
+        },
+        "ls_sink_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "cloudsinksql02.database.windows.net"
+        },
+        "ls_sink_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "cloudsinkdb"
+        },
+        "ls_sink_properties_typeProperties_userName": {
+            "type": "string",
+            "defaultValue": "sebastian"
+        },
+        "containerUri": {
+            "type": "string",
+            "metadata": "URI to storage account containing linked ARM templates"
+        },
+        "containerSasToken": {
+            "type": "string",
+            "metadata": "Sas token to storage account containing linked ARM templates"
+        }
+    },
+    "variables": {
+        "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+    },
+    "resources": [
+        {
+            "name": "cloud-dev-adfws_ArmTemplate_0",
+            "type": "Microsoft.Resources/deployments",
+            "apiVersion": "2024-03-01",
+            "properties": {
+                "mode": "incremental",
+                "templateLink": {
+                    "uri": "[concat(parameters('containerUri'), '/ArmTemplate_0.json', parameters('containerSasToken'))]",
+                    "contentVersion": "1.0.0.0"
+                },
+                "parameters": {
+                    "factoryName": {
+                        "value": "[parameters('factoryName')]"
+                    },
+                    "ls_source_password": {
+                        "value": "[parameters('ls_source_password')]"
+                    },
+                    "ls_sink_password": {
+                        "value": "[parameters('ls_sink_password')]"
+                    },
+                    "ls_source_properties_typeProperties_server": {
+                        "value": "[parameters('ls_source_properties_typeProperties_server')]"
+                    },
+                    "ls_source_properties_typeProperties_database": {
+                        "value": "[parameters('ls_source_properties_typeProperties_database')]"
+                    },
+                    "ls_source_properties_typeProperties_userName": {
+                        "value": "[parameters('ls_source_properties_typeProperties_userName')]"
+                    },
+                    "ls_sink_properties_typeProperties_server": {
+                        "value": "[parameters('ls_sink_properties_typeProperties_server')]"
+                    },
+                    "ls_sink_properties_typeProperties_database": {
+                        "value": "[parameters('ls_sink_properties_typeProperties_database')]"
+                    },
+                    "ls_sink_properties_typeProperties_userName": {
+                        "value": "[parameters('ls_sink_properties_typeProperties_userName')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        }
+    ]
+}
